@@ -2,6 +2,7 @@
 // JavaScript puro para rodar na imagem de produção (sem ts-node): node prisma/seed.mjs
 // Idempotente: upsert por ordemServicoId. Os ids de OS são fixos para cruzar com o seed do OS Service.
 import { PrismaClient } from '@prisma/client';
+import { uuidV5 } from './uuid-v5.mjs';
 
 const AMBIENTES_PERMITIDOS = ['local', 'hml'];
 const ambiente = process.env.DEPLOY_ENV ?? 'local';
@@ -11,9 +12,9 @@ if (!AMBIENTES_PERMITIDOS.includes(ambiente)) {
 }
 
 // Orçamento pendente: pronto para aprovar ou recusar na demonstração.
-const OS_ORCAMENTO_PENDENTE = '5b0c2e1a-7d3f-4a8e-9c61-2f4b8d0e6a11';
+const OS_ORCAMENTO_PENDENTE = uuidV5('billing-demo:pending-budget');
 // Orçamento aprovado com pagamento aguardando: link de Checkout Pro fictício.
-const OS_PAGAMENTO_AGUARDANDO = '8e4f1c2b-3a5d-4b7e-8f90-1c2d3e4f5a22';
+const OS_PAGAMENTO_AGUARDANDO = uuidV5('billing-demo:pending-payment');
 
 const prisma = new PrismaClient();
 
