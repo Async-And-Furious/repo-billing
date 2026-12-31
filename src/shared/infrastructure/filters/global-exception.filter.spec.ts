@@ -53,7 +53,27 @@ describe('GlobalExceptionFilter', () => {
   it('HttpException com string usa a string como mensagem', () => {
     filter.catch(new HttpException('teapot', HttpStatus.I_AM_A_TEAPOT), host());
     expect(json).toHaveBeenCalledWith(
-      expect.objectContaining({ statusCode: 418, message: 'teapot' })
+      expect.objectContaining({ statusCode: 418, message: 'teapot', error: "I'm a Teapot" })
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.anything(),
+      "Unhandled exception: I'm a Teapot"
+    );
+  });
+
+  it('429 com resposta string usa o nome do status no corpo e no log', () => {
+    filter.catch(new HttpException('too many requests', HttpStatus.TOO_MANY_REQUESTS), host());
+    expect(status).toHaveBeenCalledWith(HttpStatus.TOO_MANY_REQUESTS);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: HttpStatus.TOO_MANY_REQUESTS,
+        message: 'too many requests',
+        error: 'Too Many Requests',
+      })
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Unhandled exception: Too Many Requests'
     );
   });
 

@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Injectable,
 } from '@nestjs/common';
+import { STATUS_CODES } from 'node:http';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { Request, Response } from 'express';
 import { DomainException } from '../../domain/exceptions/domain.exception';
@@ -54,13 +55,15 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
       if (typeof exceptionResponse === 'string') {
         message = exceptionResponse;
+        error = STATUS_CODES[statusCode] || error;
       } else if (typeof exceptionResponse === 'object' && exceptionResponse !== null) {
         const resp = exceptionResponse as Record<string, unknown>;
         message = (resp.message as string | string[]) || exception.message;
         error = (resp.error as string) || exception.name;
+        error = this.normalizeErrorName(error);
+      } else {
+        error = this.normalizeErrorName(error);
       }
-
-      error = this.normalizeErrorName(error);
     }
     // Erro não tratado (banco, driver, bug) responde só a mensagem padrão: o texto original pode
     // trazer host, tabela ou campo (#378, mesmo problema do item 4 no OS Service). O detalhe
@@ -95,6 +98,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       Conflict: 'Conflict',
       'Internal Server Error': 'Internal Server Error',
       'Bad Gateway': 'Bad Gateway',
+      'Too Many Requests': 'Too Many Requests',
     };
 
     return errorNames[error] || 'Error';
