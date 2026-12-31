@@ -119,7 +119,13 @@ describe('Repositórios do financeiro', () => {
         true
       );
       expect(tx.orcamento.updateMany).toHaveBeenCalledWith({
-        where: { id: 'orc-1', status: EstimateStatus.PENDING },
+        where: {
+          id: 'orc-1',
+          status: EstimateStatus.PENDING,
+          valorTotalServicos: new Prisma.Decimal('450'),
+          valorTotalPecas: new Prisma.Decimal('320.5'),
+          valorTotalGeral: new Prisma.Decimal('770.5'),
+        },
         data: { status: EstimateStatus.APPROVED },
       });
       expect(tx.pagamento.create.mock.calls[0][0].data).toMatchObject({

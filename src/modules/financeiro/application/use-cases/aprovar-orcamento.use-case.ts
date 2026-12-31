@@ -40,7 +40,16 @@ export class AprovarOrcamentoUseCase {
     // e só ele cria a preference. Quem perde não chama o gateway e devolve o link (se já gravado) ou 409.
     const pagamento = Pagamento.reservar(ordemServicoId, valor);
     if (!(await this.orcamentoRepository.aprovarComPagamento(orcamento, pagamento))) {
-      return this.linkExistente(ordemServicoId);
+      const atual = await this.orcamentoRepository.findByOrdemServicoId(ordemServicoId);
+      if (atual?.estaAprovado()) {
+        return this.linkExistente(ordemServicoId);
+      }
+      if (atual && !atual.estaPendente()) {
+        atual.aprovar();
+      }
+      throw new ConflitoException(
+        `O orçamento da OS ${ordemServicoId} mudou durante a aprovação. Tente novamente.`
+      );
     }
 
     // Falha do Mercado Pago sobe como 502 e a reserva é desfeita: o orçamento volta a PENDING.

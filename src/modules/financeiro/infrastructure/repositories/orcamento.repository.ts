@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EstimateStatus } from '@prisma/client';
+import { EstimateStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../shared/infrastructure/database/prisma.service';
 import { OrcamentoMapper, PagamentoMapper } from '../persistence/financeiro.mapper';
 import { violouUnicidade } from '../persistence/prisma-errors';
@@ -32,7 +32,13 @@ export class OrcamentoRepository implements IOrcamentoRepository {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const { count } = await tx.orcamento.updateMany({
-          where: { id: orcamento.getId(), status: EstimateStatus.PENDING },
+          where: {
+            id: orcamento.getId(),
+            status: EstimateStatus.PENDING,
+            valorTotalServicos: new Prisma.Decimal(orcamento.getValorTotalServicos()),
+            valorTotalPecas: new Prisma.Decimal(orcamento.getValorTotalPecas()),
+            valorTotalGeral: new Prisma.Decimal(orcamento.getValorTotalGeral()),
+          },
           data: { status: EstimateStatus.APPROVED },
         });
         if (count === 0) {

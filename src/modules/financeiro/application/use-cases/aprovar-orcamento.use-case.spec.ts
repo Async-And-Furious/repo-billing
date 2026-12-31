@@ -191,6 +191,37 @@ describe('AprovarOrcamentoUseCase', () => {
     expect(publicador.publicar).not.toHaveBeenCalled();
   });
 
+  it('quando a reserva perde para a rejeição, devolve erro de domínio sem cobrar ou publicar', async () => {
+    orcamentoRepository.aprovarComPagamento.mockResolvedValue(false);
+    orcamentoRepository.findByOrdemServicoId
+      .mockResolvedValueOnce(orcamento(StatusOrcamento.PENDING))
+      .mockResolvedValueOnce(orcamento(StatusOrcamento.REJECTED));
+
+    await expect(useCase.execute(ordemServicoId)).rejects.toThrow(DomainException);
+    expect(gateway.criarCobranca).not.toHaveBeenCalled();
+    expect(publicador.publicar).not.toHaveBeenCalled();
+  });
+
+  it('quando os totais mudam durante a reserva, retorna conflito sem cobrar ou publicar', async () => {
+    orcamentoRepository.aprovarComPagamento.mockResolvedValue(false);
+    orcamentoRepository.findByOrdemServicoId
+      .mockResolvedValueOnce(orcamento(StatusOrcamento.PENDING))
+      .mockResolvedValueOnce(
+        Orcamento.reconstituir({
+          id: 'orc-1',
+          ordemServicoId,
+          valorTotalServicos: 500,
+          valorTotalPecas: 320.5,
+          valorTotalGeral: 820.5,
+          status: StatusOrcamento.PENDING,
+        })
+      );
+
+    await expect(useCase.execute(ordemServicoId)).rejects.toThrow(ConflitoException);
+    expect(gateway.criarCobranca).not.toHaveBeenCalled();
+    expect(publicador.publicar).not.toHaveBeenCalled();
+  });
+
   it('falha do Mercado Pago desfaz a reserva, propaga o 502 e não publica nada', async () => {
     gateway.criarCobranca.mockRejectedValue(new BadGatewayException());
 
