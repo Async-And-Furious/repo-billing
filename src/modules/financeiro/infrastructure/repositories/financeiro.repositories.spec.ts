@@ -130,7 +130,7 @@ describe('Repositórios do financeiro', () => {
       });
     });
 
-    it('desfaz a reserva na mesma transação: remove o pagamento sem cobrança e volta o orçamento a PENDING', async () => {
+    it('executa remoção do pagamento e retorno do orçamento no callback transacional', async () => {
       tx.pagamento.deleteMany.mockResolvedValue({ count: 1 });
       tx.orcamento.updateMany.mockResolvedValue({ count: 1 });
 
@@ -383,7 +383,7 @@ describe('Repositórios do financeiro', () => {
         expect(banco).toEqual(depoisDaPrimeira);
       });
 
-      it('falha ao atualizar o Pagamento desfaz também o webhook_recebido (rollback)', async () => {
+      it('propaga falha de atualização enquanto o mock transacional restaura o webhook', async () => {
         falhaNoUpdate = new Error('conexão perdida');
 
         await expect(
